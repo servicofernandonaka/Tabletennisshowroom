@@ -86,3 +86,10 @@ Link discreto no rodapé abre um modal com a proposta de valor e o formulário (
 - Sem endereço: usa `partnerEmail` (abre o e-mail já preenchido) ou `partnerWhatsapp`; nesses casos a mensagem diz "preparado, falta só enviar", sem afirmar recebimento.
 - Sem nenhum canal: o formulário mostra um erro honesto e mantém os dados. Nunca finge sucesso.
 - `partnerSla` define o prazo na mensagem (ex.: "24 horas"); vazio = "em breve". Nenhum dado pessoal fica no navegador.
+
+## Testes
+- Unitários (Node, sem dependências): `node --test tests/*.test.js`.
+- Navegador (Playwright + Chromium): sirva a pasta (`python3 -m http.server 8040`) e rode `NODE_PATH=$(npm root -g) node tests/browser/regression.js` (funil, persistência, kits, packs, laudo, parceiros, celular) e `... tests/browser/arena.js` (jogo: troféus, carta, mini-game).
+
+## Arena (experiência de Mundial)
+`js/gamecore.js` (XP, níveis, troféus, rodadas, carta: lógica pura e testada), `js/arena.js` (cena, entrada em quadra, placar, comentarista, confete, sala de troféus), `js/arena-card.js` (carta de atleta em SVG, PNG e compartilhamento), `js/arena-game.js` (mini-game de rally) e `css/arena.css`. O progresso fica só no navegador (`mw-game`). Com "reduzir movimento" do sistema não há confete, faixas nem transições. Os números da carta vêm do perfil editorial do setup, nunca de medições do jogador.
