@@ -29,13 +29,14 @@
     if (e) e.preventDefault();
     var guided = $('[data-set-mode="guided"]'), body = doc.body;
     if (guided && body.getAttribute('data-mode') !== 'guided') guided.click();   // o diagnóstico mora no modo guiado
-    sound('hit');
-    var hero = $('#topo'); if (hero) hero.classList.add('hero-out');
+    var arena = win.MasterWangArena, delay = arena && arena.walkout ? arena.walkout() : 300;   // a arena faz a "entrada em quadra" e diz quanto dura
+    if (!arena) sound('hit');
+    var hero = $('#topo'); if (hero && !(arena && delay)) hero.classList.add('hero-out');
     setTimeout(function () {
       if (hero) hero.classList.remove('hero-out');
       setStage('quiz'); win.scrollTo(0, 0);
       var q = $('#wizQ'); if (q) { q.tabIndex = -1; q.focus({ preventScroll: true }); }
-    }, 300);
+    }, delay);
   }
   function banner() {
     var old = $('.unlock-banner'); if (old) old.remove();

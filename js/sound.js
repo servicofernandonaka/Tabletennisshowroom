@@ -39,11 +39,35 @@
     s.buffer = b; f.type = 'highpass'; f.frequency.value = hp; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(master); s.start(t);
   }
+  // ruído filtrado em banda com subida e descida suaves: a torcida (ataque lento) e o "swish" do saque (ataque rápido)
+  function bandNoise(t, dur, peak, f, q, atk) {
+    var n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    var s = ctx.createBufferSource(), g = ctx.createGain(), f1 = ctx.createBiquadFilter();
+    s.buffer = b; f1.type = 'bandpass'; f1.frequency.value = f; f1.Q.value = q;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + atk); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f1); f1.connect(g); g.connect(master); s.start(t);
+  }
+  function vibratoTone(freq, t, dur, vol) {   // apito: tom agudo com vibrato rápido
+    var o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(freq, t); lfo.frequency.value = 38; lg.gain.value = 60; lfo.connect(lg); lg.connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.setValueAtTime(vol, t + dur * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); lfo.start(t); o.stop(t + dur + 0.02); lfo.stop(t + dur + 0.02);
+  }
   var fx = {
     tick: function () { var t = ctx.currentTime; tone(1400, t, 0.05, 'square', 0.12, 900); },
     hit: function () { var t = ctx.currentTime; noise(t, 0.06, 0.35, 2500); tone(220, t, 0.12, 'triangle', 0.35, 90); },   // "toc" de bola na raquete
     ok: function () { var t = ctx.currentTime; tone(660, t, 0.12, 'sine', 0.2); tone(990, t + 0.09, 0.18, 'sine', 0.2); },
     warn: function () { var t = ctx.currentTime; tone(330, t, 0.16, 'sawtooth', 0.14, 260, 1200); },
+    // ---- sons de arena ----
+    cheer: function () { var t = ctx.currentTime; bandNoise(t, 1.9, 0.5, 900, 0.7, 0.55); bandNoise(t + 0.05, 1.7, 0.34, 2200, 0.9, 0.45); bandNoise(t, 1.7, 0.26, 450, 0.6, 0.35); },
+    swell: function () { var t = ctx.currentTime; bandNoise(t, 2.6, 0.42, 700, 0.6, 1.4); bandNoise(t + 0.2, 2.3, 0.3, 1800, 0.8, 1.1); },
+    whistle: function () { var t = ctx.currentTime; vibratoTone(2650, t, 0.38, 0.16); vibratoTone(2790, t, 0.38, 0.1); },
+    flip: function () { var t = ctx.currentTime; tone(1100, t, 0.03, 'square', 0.07); tone(820, t + 0.05, 0.03, 'square', 0.07); tone(1300, t + 0.1, 0.03, 'square', 0.06); },
+    point: function () { var t = ctx.currentTime; noise(t, 0.03, 0.22, 3200); tone(1250, t, 0.09, 'sine', 0.2, 1900); },
+    serve: function () { var t = ctx.currentTime; bandNoise(t, 0.28, 0.3, 3000, 1.4, 0.06); noise(t + 0.22, 0.05, 0.3, 2500); tone(240, t + 0.22, 0.1, 'triangle', 0.28, 100); },
+    levelup: function () { var t = ctx.currentTime; [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { tone(f, t + i * 0.09, 0.22, 'triangle', 0.2); }); },
+    trophy: function () { var t = ctx.currentTime; tone(880, t, 0.14, 'sine', 0.2); tone(1318.5, t + 0.1, 0.3, 'sine', 0.22); noise(t + 0.1, 0.05, 0.1, 6000); },
     crit: function () { var t = ctx.currentTime; tone(150, t, 0.28, 'sawtooth', 0.28, 70, 700); tone(155, t + 0.14, 0.28, 'sawtooth', 0.22, 70, 700); }
   };
   api.play = function (name) { if (fxOn && ensure() && fx[name]) fx[name](); };

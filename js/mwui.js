@@ -281,7 +281,9 @@
       s.opts.map(function (o) { return '<label class="opt"><input type="radio" name="wiz" value="' + o[0] + '"' + (cur === o[0] ? ' checked' : '') + '><span><b><i class="opt-ic" aria-hidden="true">' + (OPT_IC[o[0]] || '•') + '</i>' + esc(o[1]) + '</b><em>' + esc(o[2]) + '</em></span></label>'; }).join('') +
       '</div><div class="wiz-nav">' + (state.step > 0 ? '<button type="button" class="btn-ghost" id="wizBack">← Voltar</button>' : '<span></span>') +
       '<button type="button" id="wizNext"' + (cur ? '' : ' disabled') + '>' + (state.step === AS.length - 1 ? 'Ver meu laudo' : 'Continuar →') + '</button></div></div>';
-    $$('input[name="wiz"]', box).forEach(function (r) { r.addEventListener('change', function () { state.answers[s.key] = r.value; $('#wizNext').disabled = false; play('tick'); }); });
+    window.MW_LAST_STEP = { index: state.step, total: AS.length, mode: state.answers.mode || null };
+    document.dispatchEvent(new CustomEvent('mw:step', { detail: window.MW_LAST_STEP }));
+    $$('input[name="wiz"]', box).forEach(function (r) { r.addEventListener('change', function () { state.answers[s.key] = r.value; $('#wizNext').disabled = false; play('tick'); document.dispatchEvent(new CustomEvent('mw:answer', { detail: { key: s.key, value: r.value, index: state.step, total: AS.length } })); }); });
     $('#wizNext').addEventListener('click', function () { if (!state.answers[s.key]) return; state.step++; renderWizard(); focusWizard(); });
     var back = $('#wizBack'); if (back) back.addEventListener('click', function () { state.step--; renderWizard(); focusWizard(); });
     // Um toque/clique já avança (menos atrito). Teclado não: as setas trocam a opção e não devem pular de pergunta.
@@ -423,9 +425,11 @@
       state.step = i; state.rcOpen = false; document.dispatchEvent(new CustomEvent('mw:redo')); renderWizard(); focusWizard(); window.scrollTo(0, 0);
     });
     var bb = $('#buyBtn'); if (bb) bb.addEventListener('click', function () { play('ok'); document.dispatchEvent(new CustomEvent('mw:cta', { detail: { kit: k.id, grip: state.answers.grip } })); });
-    play('ok'); focusWizard(); document.dispatchEvent(new CustomEvent('mw:result', { detail: { kit: k ? k.id : null, restored: !!state.restored } }));
+    play('ok'); focusWizard(); emitResult({ kit: k ? k.id : null, restored: !!state.restored, answers: JSON.parse(JSON.stringify(state.answers)),
+      card: k ? { kind: 'kit', nome: k.nome, blade: k.lamina, fh: k.borracha, bh: '', tags: k.tags } : { kind: 'kit', nome: 'Sem kit verificado', blade: '', fh: '', bh: '', tags: [] } });
   }
 
+  function emitResult(detail) { window.MW_LAST_RESULT = detail; document.dispatchEvent(new CustomEvent('mw:result', { detail: detail })); }
   function renderResult() {
     if (state.answers.mode === 'kit') { renderKitResult(); return; }
     var a = state.answers, rec = M.recommendPack(a, PK, state.variant, state.handle), box = $('#wizardBox');
@@ -451,7 +455,8 @@
     bindResultActions();
     $('#buyBtn').addEventListener('click', function () { play('ok'); document.dispatchEvent(new CustomEvent('mw:cta', { detail: { pack: pr.pack.id, handle: pr.handle.id, grip: a.grip } })); });
     animateBars(box); play('ok'); focusWizard();
-    document.dispatchEvent(new CustomEvent('mw:result', { detail: { pack: pr.pack.id, restored: !!state.restored } }));
+    emitResult({ pack: pr.pack.id, restored: !!state.restored, answers: JSON.parse(JSON.stringify(state.answers)),
+      card: { kind: 'pack', nome: pr.pack.nome, blade: pr.pack.blade.nome, fh: rubText(pr.pack.fh), bh: a.grip === 'penhold_classic' ? 'Folha de cortiça' : rubText(pr.pack.bh), metrics: pr.pack.metrics, tags: [] } });
   }
 
   document.addEventListener('change', function (e) {
@@ -571,6 +576,7 @@
     var opt = PK.map(function (p) { return '<option value="' + p.id + '">' + esc(p.nome) + '</option>'; }).join('');
     $('#vsA').innerHTML = opt; $('#vsB').innerHTML = opt; $('#vsA').value = aId; $('#vsB').value = bId;
     $('#vsGrip').value = grip || state.grip; renderVersus();
+    document.dispatchEvent(new CustomEvent('mw:versus'));
     if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', '');
     $('#vsClose').focus();
   }
